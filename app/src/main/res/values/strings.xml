@@ -1,0 +1,61 @@
+<resources>
+    <string name="app_name">TownStory AI</string>
+    <string name="brand_title">TownStory</string>
+    <string name="brand_badge">AI</string>
+    <string name="brand_subtitle">3D Story Shorts Studio</string>
+
+    <string name="action_generate_preview">Generate Preview</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_export_mp4">Export MP4</string>
+    <string name="action_share_video">Share Video</string>
+    <string name="action_open_video">Open Video</string>
+    <string name="action_add_scene">Add Scene</string>
+    <string name="action_delete_scene">Delete</string>
+    <string name="action_load_sample">Sample Script</string>
+    <string name="action_split_scenes">Split Sentences</string>
+    <string name="action_play_scene">Preview Scene</string>
+    <string name="action_play_all">Play Sequence</string>
+    <string name="action_orbit_reset">Reset Camera</string>
+
+    <string name="tab_script">Script</string>
+    <string name="tab_scene">Director</string>
+    <string name="tab_cast">Cast</string>
+
+    <string name="label_narration">Narration Script</string>
+    <string name="label_narration_hint">Paste your story here. Each sentence becomes an animated 3D scene...</string>
+    <string name="label_scene_timeline">Scene Timeline</string>
+    <string name="label_environment">Environment</string>
+    <string name="label_animation">Animation</string>
+    <string name="label_character">Character</string>
+    <string name="label_duration">Duration</string>
+    <string name="label_camera_style">Camera Move</string>
+    <string name="label_clothing_style">Outfit Style</string>
+    <string name="label_skin_tone">Skin Tone</string>
+    <string name="label_hair_color">Hair Color</string>
+    <string name="label_shirt_color">Top / Jacket</string>
+    <string name="label_pants_color">Bottoms</string>
+    <string name="label_shoe_color">Shoes</string>
+    <string name="label_character_name">Name</string>
+    <string name="label_new_character">New Character</string>
+    <string name="label_subtitles">Burn-in Subtitles</string>
+    <string name="label_export_title">Exporting Sequence</string>
+    <string name="label_export_done">Video Saved as MP4</string>
+    <string name="label_export_failed">Export Failed</string>
+    <string name="label_dismiss">Done</string>
+    <string name="label_cancel">Cancel</string>
+    <string name="label_close">Close</string>
+
+    <string name="cd_play_toggle">Toggle playback</string>
+    <string name="cd_export_video">Export sequence as MP4 video</string>
+    <string name="cd_scene_card">Select scene to preview and edit</string>
+    <string name="cd_add_scene">Add a new scene</string>
+    <string name="cd_delete_scene">Delete selected scene</string>
+    <string name="cd_color_swatch">Select color</string>
+    <string name="cd_viewport">Interactive 3D vertical video preview. Drag horizontally to orbit camera.</string>
+    <string name="cd_prev_scene">Previous scene</string>
+    <string name="cd_next_scene">Next scene</string>
+    <string name="cd_toggle_subtitles">Toggle subtitles overlay</string>
+    <string name="cd_app_logo">TownStory AI Studio logo</string>
+    <string name="cd_close_dialog">Close dialog</string>
+</resources>

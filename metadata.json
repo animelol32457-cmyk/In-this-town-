@@ -1,0 +1,6 @@
+{
+  "name": "TownStory AI",
+  "description": "A 3D blocky storytelling video generator with customizable characters, environments, animations, timeline editing, and MP4 export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
