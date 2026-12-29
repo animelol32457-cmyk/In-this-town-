@@ -2,7 +2,6 @@ name: Build TownStory AI APK
 
 on:
   push:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -19,37 +18,70 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Configure Android SDK and licenses
+      - name: Configure Android SDK, licenses, and API 37
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "Using Android SDK at: $SDK_DIR"
-          mkdir -p "$SDK_DIR/licenses"
+          echo "Detected Android SDK: $SDK_DIR"
+
+          if [ ! -d "$SDK_DIR" ]; then
+            SDK_DIR="$HOME/android-sdk"
+            mkdir -p "$SDK_DIR"
+          fi
+
+          # Ensure licenses directory exists and append official SDK license hashes
+          mkdir -p "$SDK_DIR/licenses" 2>/dev/null || sudo mkdir -p "$SDK_DIR/licenses"
+          add_license() {
+            local file="$SDK_DIR/licenses/$1"
+            local hash="$2"
+            if [ -w "$SDK_DIR/licenses" ]; then
+              touch "$file"
+              grep -qxF "$hash" "$file" 2>/dev/null || printf '\n%s\n' "$hash" >> "$file"
+            else
+              sudo touch "$file"
+              sudo grep -qxF "$hash" "$file" 2>/dev/null || printf '\n%s\n' "$hash" | sudo tee -a "$file" >/dev/null
+            fi
+          }
+          add_license "android-sdk-license" "24333f8a63b6825ea9c5514f73c2829b004d1fee"
+          add_license "android-sdk-license" "d56f5187479451eabf01fb78af6dfcb131a6481e"
+          add_license "android-sdk-license" "8933bad161af4178b1185d1a37fbf41ea5269c55"
+          add_license "android-sdk-preview-license" "84831b9409646a918e30573bab4c9c91346d8abd"
+
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
 
-          # Pre-accept standard Android SDK licenses so Gradle can auto-install API 37
-          printf '\n24333f8a63b6825ea9c5514f73c2829b004d1fee\n' > "$SDK_DIR/licenses/android-sdk-license"
-          printf '\n84831b9409646a918e30573bab4c9c91346d8abd\n' > "$SDK_DIR/licenses/android-sdk-preview-license"
-
-          # Use pre-installed sdkmanager if present to fetch platform & build-tools upfront
+          # Use pre-installed sdkmanager if available
           SDKMGR=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)
           if [ -n "$SDKMGR" ]; then
-            echo "Found sdkmanager: $SDKMGR"
-            chmod +x "$SDKMGR" || true
+            echo "Using sdkmanager: $SDKMGR"
+            chmod +x "$SDKMGR" 2>/dev/null || sudo chmod +x "$SDKMGR" || true
             yes | "$SDKMGR" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
-            "$SDKMGR" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" || true
-          else
-            echo "No pre-installed sdkmanager found; Gradle will download SDK packages using accepted licenses."
+            "$SDKMGR" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" || \
+              "$SDKMGR" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-37" "build-tools;37.0.0" || true
           fi
+
+          # Work around API 37 vs 37.0 folder-name mismatch on Ubuntu runners
+          if [ -d "$SDK_DIR/platforms" ]; then
+            if [ -d "$SDK_DIR/platforms/android-37.0" ] && [ ! -e "$SDK_DIR/platforms/android-37" ]; then
+              ln -s android-37.0 "$SDK_DIR/platforms/android-37" 2>/dev/null || \
+                sudo ln -s android-37.0 "$SDK_DIR/platforms/android-37" || true
+            elif [ -d "$SDK_DIR/platforms/android-37" ] && [ ! -e "$SDK_DIR/platforms/android-37.0" ]; then
+              ln -s android-37 "$SDK_DIR/platforms/android-37.0" 2>/dev/null || \
+                sudo ln -s android-37 "$SDK_DIR/platforms/android-37.0" || true
+            fi
+          fi
+
+          echo "Installed platforms:"
+          ls -la "$SDK_DIR/platforms" 2>/dev/null || true
+          echo "Installed build-tools:"
+          ls -la "$SDK_DIR/build-tools" 2>/dev/null || true
 
       - name: Prepare debug keystore
         run: |
-          if [ ! -f debug.keystore ]; then
-            if [ -f debug.keystore.base64 ]; then
-              tr -d '[:space:]' < debug.keystore.base64 | base64 -d > debug.keystore || rm -f debug.keystore
-            fi
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            tr -d '[:space:]' < debug.keystore.base64 | base64 -d > debug.keystore || rm -f debug.keystore
           fi
           if [ ! -f debug.keystore ] || ! keytool -list -keystore debug.keystore -storepass android >/dev/null 2>&1; then
+            echo "Generating fallback debug keystore..."
             rm -f debug.keystore
             keytool -genkeypair -v -storetype PKCS12 \
               -keystore debug.keystore \
@@ -60,14 +92,11 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Normalize and run Gradle wrapper
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
